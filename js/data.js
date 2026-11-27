@@ -25,6 +25,9 @@ export const KNIVES = [
 
 /* ================= СКИНЫ ================= */
 export const ITEMS = [
+  // Other
+  { id:'a_1', name:'Admin | Admin', emoji:'🔑', rarity:'rare', price:999999999 },
+  { id:'a_2', name:'Admin | Secret', emoji:'🔴', rarity:'rare', price:1 },
   // Chroma 3
   { id:'c3_1', name:'M4A1-S | Chantico\'s Fire', emoji:'🔫', rarity:'covert', price:45 },
   { id:'c3_2', name:'PP-Bizon | Judgement of Anubis', emoji:'🔫', rarity:'covert', price:35 },
