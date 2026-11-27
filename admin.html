@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Админка — CS2 Opener</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+<div class="admin-wrap">
+  <h1>Админ-панель</h1>
+  <div id="status" class="status">Проверка доступа...</div>
+
+  <div class="block">
+    <h2>Выдать себе деньги</h2>
+    <input type="number" id="moneyAmount" placeholder="Сумма $" min="1" step="1">
+    <button id="giveMoneyBtn">Выдать</button>
+  </div>
+
+  <div class="block">
+    <h2>Выдать себе скин</h2>
+    <select id="skinSelect"></select>
+    <button id="giveSkinBtn">Выдать</button>
+  </div>
+
+  <div class="block">
+    <h2>Сбросить баланс</h2>
+    <button id="resetBalanceBtn" class="danger">Сбросить до $50</button>
+  </div>
+
+  <a href="index.html" class="back">← Вернуться в игру</a>
+</div>
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>

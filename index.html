@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CS2 Case Opener</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">CS2 <span>CASE OPENER</span></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <!-- Ссылка на админку, появится если isAdmin === true -->
+      <a href="admin.html" id="adminLink" style="display:none;font-size:20px;text-decoration:none" title="Админка">⚙️</a>
+      <div class="balance"><span class="coin">$</span><span id="balance">0.00</span></div>
+    </div>
+  </header>
+
+  <!-- Слот для профиля (вставляется из profile.js) -->
+  <div id="profileSlot"></div>
+
+  <!-- Табы -->
+  <div class="tabs">
+    <div class="tab active" data-tab="cases">Кейсы</div>
+    <div class="tab" data-tab="inventory">Инвентарь</div>
+    <div class="tab" data-tab="upgrader">Апгрейдер</div>
+    <div class="tab" data-tab="contract">Контракт</div>
+  </div>
+
+  <!-- КЕЙСЫ -->
+  <div id="tab-cases">
+    <div class="daily-banner">
+      <div class="db-text">Ежедневный бонус: <b>+$5.00</b></div>
+      <button id="dailyBtn">Забрать</button>
+    </div>
+    <div class="cases" id="cases"></div>
+  </div>
+
+  <!-- ОПЕНЕР -->
+  <div class="opener" id="opener">
+    <div class="opener-top">
+      <button class="back-btn" id="backBtn">←</button>
+      <div class="opener-title" id="openerTitle">Кейс</div>
+    </div>
+    <div class="roulette-wrap">
+      <div class="pointer"></div>
+      <div class="roulette" id="roulette"></div>
+    </div>
+    <div class="result" id="result"></div>
+    <button class="btn btn-primary" id="openBtn">Открыть</button>
+    <div class="drop-title">Содержимое и шансы</div>
+    <div class="drops" id="drops"></div>
+  </div>
+
+  <!-- ИНВЕНТАРЬ -->
+  <div id="tab-inventory" style="display:none">
+    <div class="inv-grid" id="inventory"></div>
+  </div>
+
+  <!-- АПГРЕЙДЕР -->
+  <div id="tab-upgrader" style="display:none">
+    <div class="upg-wrap">
+      <div class="upg-slot" id="upgFrom"><span style="color:var(--muted);font-size:13px">Выбери предмет ↓</span></div>
+      <div class="upg-arrow">⬇️</div>
+      <div class="upg-slot" id="upgTo"><span style="color:var(--muted);font-size:13px">Выбери цель ↓</span></div>
+      <div class="upg-chance" id="upgChance">Шанс: —</div>
+      <div class="upg-controls">
+        <div><label>Твой предмет</label><select id="upgFromSel"><option value="">—</option></select></div>
+        <div><label>Цель</label><select id="upgToSel"><option value="">—</option></select></div>
+      </div>
+      <button class="btn btn-primary" id="upgBtn" disabled>Апгрейд</button>
+      <div class="drop-title">Цели</div>
+      <div class="upg-pick" id="upgPick"></div>
+    </div>
+  </div>
+
+  <!-- КОНТРАКТ -->
+  <div id="tab-contract" style="display:none">
+    <div class="contract-info">Выбери <b>10 предметов</b> → получишь <b>1</b> выше по редкости</div>
+    <div class="contract-grid" id="contractGrid"></div>
+    <div class="contract-info">Сумма: <b id="contractSum">$0.00</b></div>
+    <div class="contract-result" id="contractResult"></div>
+    <button class="btn btn-primary" id="contractBtn" disabled>Заключить контракт</button>
+    <div class="drop-title">Твой инвентарь</div>
+    <div class="inv-grid" id="contractInv"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Единственный скрипт: он подтянет все модули через import -->
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
