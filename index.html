@@ -11,24 +11,29 @@
   <header>
     <div class="logo">CS2 <span>CASE OPENER</span></div>
     <div style="display:flex;align-items:center;gap:10px">
-      <!-- Ссылка на админку, появится если isAdmin === true -->
       <a href="admin.html" id="adminLink" style="display:none;font-size:20px;text-decoration:none" title="Админка">⚙️</a>
       <div class="balance"><span class="coin">$</span><span id="balance">0.00</span></div>
     </div>
   </header>
 
-  <!-- Слот для профиля (вставляется из profile.js) -->
   <div id="profileSlot"></div>
 
-  <!-- Табы -->
+  <!-- Живая лента -->
+  <div class="live-feed" id="liveFeed" style="display:none;">
+    <div class="live-title">🔴 LIVE DROPS</div>
+    <div class="live-items" id="liveItems"></div>
+  </div>
+
   <div class="tabs">
     <div class="tab active" data-tab="cases">Кейсы</div>
     <div class="tab" data-tab="inventory">Инвентарь</div>
     <div class="tab" data-tab="upgrader">Апгрейдер</div>
     <div class="tab" data-tab="contract">Контракт</div>
+    <div class="tab" data-tab="craft">Крафт</div>
+    <div class="tab" data-tab="leaderboard">Топы</div>
+    <div class="tab" data-tab="achievements">Ачивки</div>
   </div>
 
-  <!-- КЕЙСЫ -->
   <div id="tab-cases">
     <div class="daily-banner">
       <div class="db-text">Ежедневный бонус: <b>+$5.00</b></div>
@@ -37,7 +42,6 @@
     <div class="cases" id="cases"></div>
   </div>
 
-  <!-- ОПЕНЕР -->
   <div class="opener" id="opener">
     <div class="opener-top">
       <button class="back-btn" id="backBtn">←</button>
@@ -53,12 +57,10 @@
     <div class="drops" id="drops"></div>
   </div>
 
-  <!-- ИНВЕНТАРЬ -->
   <div id="tab-inventory" style="display:none">
     <div class="inv-grid" id="inventory"></div>
   </div>
 
-  <!-- АПГРЕЙДЕР -->
   <div id="tab-upgrader" style="display:none">
     <div class="upg-wrap">
       <div class="upg-slot" id="upgFrom"><span style="color:var(--muted);font-size:13px">Выбери предмет ↓</span></div>
@@ -75,7 +77,6 @@
     </div>
   </div>
 
-  <!-- КОНТРАКТ -->
   <div id="tab-contract" style="display:none">
     <div class="contract-info">Выбери <b>10 предметов</b> → получишь <b>1</b> выше по редкости</div>
     <div class="contract-grid" id="contractGrid"></div>
@@ -85,11 +86,29 @@
     <div class="drop-title">Твой инвентарь</div>
     <div class="inv-grid" id="contractInv"></div>
   </div>
-</div>
 
+  <!-- НОВЫЕ ТАБЫ -->
+  <div id="tab-craft" style="display:none">
+    <div class="contract-info">Выбери <b>3 предмета</b> одной редкости → получи 1 выше редкости</div>
+    <div class="contract-grid" id="craftGrid" style="grid-template-columns: repeat(3, 1fr);"></div>
+    <button class="btn btn-primary" id="craftBtn" disabled>Скрафтить</button>
+    <div class="drop-title">Твой инвентарь</div>
+    <div class="inv-grid" id="craftInv"></div>
+  </div>
+
+  <div id="tab-leaderboard" style="display:none">
+    <div class="drop-title">Топ-10 по балансу</div>
+    <div class="leaderboard-list" id="leaderboardList"></div>
+  </div>
+
+  <div id="tab-achievements" style="display:none">
+    <div class="drop-title">Твои достижения</div>
+    <div class="achievements-list" id="achievementsList"></div>
+  </div>
+
+</div>
 <div class="toast" id="toast"></div>
 
-<!-- Единственный скрипт: он подтянет все модули через import -->
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
