@@ -41,16 +41,22 @@ onAuthStateChanged(auth, async user => {
 
 function disableAll() {
   document.querySelectorAll('button').forEach(b => b.disabled = true);
+  document.querySelectorAll('input, select').forEach(i => i.disabled = true);
 }
 
 /* ================= ЗАГРУЗКА СПИСКА СКИНОВ ================= */
 function loadSkins() {
   const sel = $('#skinSelect');
   sel.innerHTML = '';
-  [...ITEMS, ...KNIVES].forEach(it => {
+  
+  // Сначала идут ножи и перчатки, потом обычные скины
+  const allItems = [...KNIVES, ...ITEMS];
+  
+  allItems.forEach(it => {
     const o = document.createElement('option');
     o.value = it.id;
-    o.textContent = `${it.name} (${it.rarity}, $${it.price.toFixed(2)})`;
+    // Добавляем префикс редкости, чтобы было проще искать
+    o.textContent = `[${it.rarity.toUpperCase()}] ${it.name} ($${it.price.toFixed(2)})`;
     sel.appendChild(o);
   });
 }
@@ -76,12 +82,20 @@ $('#giveMoneyBtn').addEventListener('click', async () => {
   }
 });
 
-/* ================= ВЫДАТЬ СКИН ================= */
+/* ================= ВЫДАТЬ СКИНЫ ================= */
 $('#giveSkinBtn').addEventListener('click', async () => {
   if (!uid) return;
-  const id = $('#skinSelect').value;
-  const it = [...ITEMS, ...KNIVES].find(x => x.id === id);
-  if (!it) return;
+  
+  const sel = $('#skinSelect');
+  const selectedOptions = Array.from(sel.selectedOptions);
+  
+  if (selectedOptions.length === 0) {
+    alert('Выберите хотя бы один скин из списка');
+    return;
+  }
+
+  const isStatTrak = $('#statTrakCheck').checked;
+  const amount = Math.max(1, parseInt($('#skinAmount').value) || 1);
 
   try {
     const ref = doc(db, 'users', uid);
@@ -89,16 +103,61 @@ $('#giveSkinBtn').addEventListener('click', async () => {
     const data = snap.data();
     const inv = data.inventory || [];
 
-    inv.push({
-      uid: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-      itemId: it.id,
-      price: it.price,
-      ts: Date.now(),
-      statTrak: false
+    let totalAdded = 0;
+    let newBestDrop = data.bestDrop;
+
+    // Перебираем все выбранные скины
+    selectedOptions.forEach(option => {
+      const id = option.value;
+      const baseItem = [...ITEMS, ...KNIVES].find(x => x.id === id);
+      if (!baseItem) return;
+
+      // Применяем StatTrak, если галочка стоит (кроме ножей/перчаток)
+      let finalItem = { ...baseItem };
+      if (isStatTrak && baseItem.rarity !== 'rare') {
+        finalItem.name = 'StatTrak™ ' + baseItem.name;
+        finalItem.price = baseItem.price * 1.5;
+        finalItem.statTrak = true;
+      } else {
+        finalItem.statTrak = false;
+      }
+
+      // Добавляем нужное количество раз
+      for (let i = 0; i < amount; i++) {
+        const entry = {
+          uid: Date.now() + '_' + Math.random().toString(36).slice(2, 9),
+          itemId: finalItem.id,
+          price: finalItem.price,
+          ts: Date.now(),
+          statTrak: finalItem.statTrak
+        };
+        inv.push(entry);
+        totalAdded++;
+
+        // Проверяем лучший дроп
+        if (!newBestDrop || entry.price > newBestDrop.price) {
+          newBestDrop = { 
+            emoji: baseItem.emoji || '🔫', 
+            name: finalItem.name, 
+            price: entry.price 
+          };
+        }
+      }
     });
 
-    await updateDoc(ref, { inventory: inv });
-    alert(`Выдан: ${it.name}`);
+    // Сохраняем в базу
+    await updateDoc(ref, { 
+      inventory: inv,
+      bestDrop: newBestDrop
+    });
+    
+    alert(`Успешно выдано ${totalAdded} предметов!`);
+    
+    // Сбрасываем выбор
+    sel.selectedIndex = -1;
+    $('#skinAmount').value = 1;
+    $('#statTrakCheck').checked = false;
+
   } catch (e) {
     alert('Ошибка: ' + e.message);
   }
