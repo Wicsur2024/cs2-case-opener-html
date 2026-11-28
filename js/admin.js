@@ -8,6 +8,8 @@ import {
   increment
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { ITEMS, KNIVES } from './data.js';
+import { FLOATS } from './float.js';
+import { PAINTS } from './paint.js';
 
 const $ = s => document.querySelector(s);
 const statusEl = $('#status');
@@ -55,7 +57,6 @@ function loadSkins() {
   allItems.forEach(it => {
     const o = document.createElement('option');
     o.value = it.id;
-    // Добавляем префикс редкости, чтобы было проще искать
     o.textContent = `[${it.rarity.toUpperCase()}] ${it.name} ($${it.price.toFixed(2)})`;
     sel.appendChild(o);
   });
@@ -82,7 +83,7 @@ $('#giveMoneyBtn').addEventListener('click', async () => {
   }
 });
 
-/* ================= ВЫДАТЬ СКИНЫ ================= */
+/* ================= ВЫДАТЬ СКИНЫ (С ИЗНОСОМ, КРАСКОЙ И STATTRAK) ================= */
 $('#giveSkinBtn').addEventListener('click', async () => {
   if (!uid) return;
   
@@ -96,6 +97,8 @@ $('#giveSkinBtn').addEventListener('click', async () => {
 
   const isStatTrak = $('#statTrakCheck').checked;
   const amount = Math.max(1, parseInt($('#skinAmount').value) || 1);
+  const floatKey = $('#floatSelect').value || 'FT';
+  const paintKey = $('#paintSelect').value || 'NP';
 
   try {
     const ref = doc(db, 'users', uid);
@@ -112,34 +115,32 @@ $('#giveSkinBtn').addEventListener('click', async () => {
       const baseItem = [...ITEMS, ...KNIVES].find(x => x.id === id);
       if (!baseItem) return;
 
-      // Применяем StatTrak, если галочка стоит (кроме ножей/перчаток)
-      let finalItem = { ...baseItem };
-      if (isStatTrak && baseItem.rarity !== 'rare') {
-        finalItem.name = 'StatTrak™ ' + baseItem.name;
-        finalItem.price = baseItem.price * 1.5;
-        finalItem.statTrak = true;
-      } else {
-        finalItem.statTrak = false;
-      }
+      // Считаем финальную цену: Базовая * StatTrak * Износ * Краска
+      let finalPrice = baseItem.price;
+      if (isStatTrak) finalPrice *= 3.5; // STATTRAK_MULT
+      finalPrice *= FLOATS[floatKey].mult;
+      finalPrice *= PAINTS[paintKey].mult;
 
       // Добавляем нужное количество раз
       for (let i = 0; i < amount; i++) {
         const entry = {
           uid: Date.now() + '_' + Math.random().toString(36).slice(2, 9),
-          itemId: finalItem.id,
-          price: finalItem.price,
+          itemId: baseItem.id,
+          price: finalPrice,
           ts: Date.now(),
-          statTrak: finalItem.statTrak
+          statTrak: isStatTrak,
+          float: floatKey,
+          paint: paintKey
         };
         inv.push(entry);
         totalAdded++;
 
         // Проверяем лучший дроп
-        if (!newBestDrop || entry.price > newBestDrop.price) {
+        if (!newBestDrop || finalPrice > newBestDrop.price) {
           newBestDrop = { 
             emoji: baseItem.emoji || '🔫', 
-            name: finalItem.name, 
-            price: entry.price 
+            name: baseItem.name, 
+            price: finalPrice 
           };
         }
       }
