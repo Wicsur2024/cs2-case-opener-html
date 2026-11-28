@@ -19,8 +19,21 @@
 
   <div class="block">
     <h2>Выдать себе скин</h2>
-    <select id="skinSelect"></select>
-    <button id="giveSkinBtn">Выдать</button>
+    <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
+      Зажми палец на телефоне (или Ctrl+клик на ПК), чтобы выбрать несколько скинов.
+    </div>
+    <select id="skinSelect" multiple size="8" style="height:auto; min-height:150px; margin-bottom:12px;"></select>
+    
+    <div style="display:flex; gap:10px; align-items:center; margin-bottom:12px;">
+      <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:var(--text); font-size:14px;">
+        <input type="checkbox" id="statTrakCheck" style="width:auto; margin:0;"> StatTrak™
+      </label>
+      <div style="flex:1; display:flex; align-items:center; gap:6px;">
+        <span style="font-size:14px; color:var(--muted);">Кол-во:</span>
+        <input type="number" id="skinAmount" value="1" min="1" max="50" style="margin:0; padding:6px 10px; width:70px;">
+      </div>
+    </div>
+    <button id="giveSkinBtn">Выдать выбранные</button>
   </div>
 
   <div class="block">
