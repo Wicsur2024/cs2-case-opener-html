@@ -156,3 +156,26 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;ma
 .best{font-size:12px;color:var(--muted);margin-top:2px}
 .logout-btn{background:var(--red);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer}
 .edit-btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}
+/* ЛЕНТА ДРОПОВ */
+.live-feed { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 16px; overflow: hidden; }
+.live-title { font-size: 11px; color: var(--red); font-weight: 800; letter-spacing: 1px; margin-bottom: 6px; animation: pulse 2s infinite; }
+@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+.live-items { display: flex; flex-direction: column; gap: 4px; max-height: 60px; overflow-y: auto; font-size: 12px; }
+.live-item { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ЛИДЕРБОРД */
+.lb-item { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+.lb-item b { color: var(--gold); }
+
+/* АЧИВКИ */
+.achievement-card { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 8px; opacity: 0.5; }
+.achievement-card.unlocked { opacity: 1; border-color: var(--gold); box-shadow: 0 0 10px rgba(255, 204, 77, 0.2); }
+.ach-icon { font-size: 24px; }
+.ach-info { flex: 1; }
+.ach-name { font-weight: 800; font-size: 14px; }
+.ach-desc { font-size: 12px; color: var(--muted); }
+.ach-reward { font-size: 11px; color: var(--gold); font-weight: 700; margin-top: 2px; }
+
+/* КРАФТ */
+#craftGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+#craftGrid .c-slot { height: 80px; }
