@@ -1,8 +1,8 @@
-import { initAccount, profile, saveProfile, changeBalance } from './account.js';
+import { initAccount, saveProfile, changeBalance } from './account.js';
 import { renderProfile } from './profile.js';
 import { initUpgrader } from './upgrader.js';
 import { resetContract, renderContract } from './contract.js';
-import { ITEMS, KNIVES, CASES, RARITIES, STATTRAK_CHANCE, STATTRAK_MULT } from './data.js';
+import { RARITIES, STATTRAK_CHANCE, STATTRAK_MULT, PITY_LIMIT, ITEMS, KNIVES, CASES, ICONS } from './data.js';
 import { applyFloat } from './float.js';
 import { applyPaint } from './paint.js';
 import { addLiveDrop, subscribeToLiveDrops } from './live-drop.js';
@@ -16,10 +16,11 @@ const resultEl = $('#result'), openBtn = $('#openBtn'), dropsEl = $('#drops');
 const openerEl = $('#opener'), invEl = $('#inventory'), dailyBtn = $('#dailyBtn'), toastEl = $('#toast');
 const profileSlot = $('#profileSlot');
 const liveFeed = $('#liveFeed'), liveItems = $('#liveItems');
+
 const tabs = {
   cases: $('#tab-cases'), inventory: $('#tab-inventory'), upgrader: $('#tab-upgrader'),
-  contract: $('#tab-contract'), craft: $('#tab-craft'), leaderboard: $('#tab-leaderboard'),
-  achievements: $('#tab-achievements')
+  contract: $('#tab-contract'), craft: $('#tab-craft'), shop: $('#tab-shop'),
+  battlepass: $('#tab-battlepass'), leaderboard: $('#tab-leaderboard'), achievements: $('#tab-achievements')
 };
 
 let currentCase = null, spinning = false, localState = null;
@@ -27,9 +28,7 @@ let currentCase = null, spinning = false, localState = null;
 function money(n) { return '$' + Number(n || 0).toFixed(2); }
 function itemById(id) { return ITEMS.find(i => i.id === id) || KNIVES.find(k => k.id === id); }
 function toast(msg) {
-  if (!toastEl) return;
-  toastEl.textContent = msg;
-  toastEl.classList.add('show');
+  toastEl.textContent = msg; toastEl.classList.add('show');
   clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
 }
 
@@ -39,26 +38,23 @@ initAccount((prof) => {
   if (balanceEl) balanceEl.textContent = money(prof.balance);
   renderProfile(profileSlot);
   if (prof.isAdmin) $('#adminLink').style.display = 'inline';
-
   renderCases();
   updateDaily();
   
-  // Live Drops
   if (liveFeed) {
     liveFeed.style.display = 'block';
     subscribeToLiveDrops((drops) => {
       liveItems.innerHTML = drops.map(d => `<div class="live-item">${d.emoji} <b>${d.nickname}</b> выбил ${d.itemName} за ${money(d.price)}</div>`).join('');
     });
   }
-
-  checkAchievements(prof);
-
+  
   if (tabs.inventory.style.display !== 'none') renderInventory();
   if (tabs.contract.style.display !== 'none') renderContract();
   if (tabs.upgrader.style.display !== 'none') initUpgrader();
+  if (tabs.shop.style.display !== 'none') renderShop();
+  if (tabs.battlepass.style.display !== 'none') renderBattlePass();
   if (tabs.achievements.style.display !== 'none') renderAchievements($('#achievementsList'), prof);
-  if (tabs.craft.style.display !== 'none') renderCraftUI();
-  
+
 }, () => window.location.href = 'auth.html');
 
 // ВЫБОР
@@ -81,7 +77,7 @@ function pickWeighted(pool) {
   return subPool[Math.floor(Math.random() * subPool.length)];
 }
 
-// КЕЙСЫ
+// КЕЙСЫ (Рендер и рулетка)
 function renderCases() {
   casesEl.innerHTML = '';
   CASES.forEach(c => {
@@ -134,16 +130,8 @@ function renderDrops() {
 function buildRoulette() {
   rouletteEl.style.transition = 'none'; rouletteEl.style.transform = 'translateX(0)';
   rouletteEl.innerHTML = '';
-  
   const pool = currentCase.pool.map(itemById).filter(Boolean);
-  
-  // ЗАЩИТА ОТ ПУСТОГО ПУЛА
-  if (pool.length === 0) {
-    console.error('Пул кейса пуст!', currentCase);
-    rouletteEl.innerHTML = '<div style="padding:20px;color:var(--red);">Ошибка: в кейсе нет предметов</div>';
-    return;
-  }
-
+  if (pool.length === 0) return;
   for (let i = 0; i < 40; i++) {
     const it = pool[Math.floor(Math.random() * pool.length)];
     rouletteEl.appendChild(makeRollItem(it));
@@ -151,7 +139,7 @@ function buildRoulette() {
 }
 
 function makeRollItem(it) {
-  if (!it) return document.createElement('div'); // Еще одна защита
+  if (!it) return document.createElement('div');
   const r = RARITIES[it.rarity] || RARITIES.milspec;
   const el = document.createElement('div');
   el.className = 'roll-item'; el.style.borderColor = r.color;
@@ -164,6 +152,7 @@ function makeRollItem(it) {
   return el;
 }
 
+// СПИН (Пити, Награды, XP)
 async function spin() {
   if (spinning || !localState || !currentCase) return;
   if (localState.balance < currentCase.price) { toast('Недостаточно средств'); return; }
@@ -179,12 +168,23 @@ async function spin() {
   let winner = pickWeighted(currentCase.pool);
   if (!winner) { toast('Ошибка пула'); spinning = false; openBtn.disabled = false; return; }
 
+  // ПИТИ СИСТЕМА
+  let newPityCount = (localState.pityCount || 0) + 1;
+  if (winner.rarity === 'rare') {
+    newPityCount = 0;
+  } else if (newPityCount >= PITY_LIMIT) {
+    winner = KNIVES[Math.floor(Math.random() * KNIVES.length)];
+    newPityCount = 0;
+    toast('🎉 Пити сработал! Гарантированный нож!');
+  }
+
   if (winner.rarity !== 'rare' && Math.random() < STATTRAK_CHANCE) {
     winner = { ...winner, statTrak: true, price: winner.price * STATTRAK_MULT, name: 'StatTrak™ ' + winner.name };
   }
   winner = applyFloat(winner);
   winner = applyPaint(winner);
 
+  // Рулетка
   const pool = currentCase.pool.map(itemById).filter(Boolean);
   rouletteEl.style.transition = 'none'; rouletteEl.style.transform = 'translateX(0)';
   rouletteEl.innerHTML = '';
@@ -196,8 +196,7 @@ async function spin() {
   const itemW = 100, gap = 10, pad = 10, step = itemW + gap;
   const wrapW = rouletteEl.parentElement.clientWidth, centerOffset = wrapW / 2;
   const itemCenter = pad + WIN_INDEX * step + itemW / 2;
-  const jitter = (Math.random() * 60 - 30);
-  const targetX = centerOffset - itemCenter - jitter;
+  const targetX = centerOffset - itemCenter - (Math.random() * 60 - 30);
 
   requestAnimationFrame(() => {
     rouletteEl.style.transition = 'transform 6s cubic-bezier(.12,.75,.12,1)';
@@ -211,19 +210,99 @@ async function spin() {
 
   const entry = { uid: Date.now() + '_' + Math.random().toString(36).slice(2, 7), itemId: winner.id, price: winner.price, ts: Date.now(), statTrak: winner.statTrak || false, float: winner.float || null, paint: winner.paint || null };
   const newInventory = [...(localState.inventory || []), entry];
-  const patch = { inventory: newInventory };
+  
+  // ПАССИВНЫЙ XP (за открытие кейса)
+  let newXP = (localState.xp || 0) + 10;
+  let newPXP = (localState.pxp || 0) + 10; // Тоже даем PXP за открытие
+  
+  const patch = { inventory: newInventory, pityCount: newPityCount, xp: newXP, pxp: newPXP };
   if (!localState.bestDrop || winner.price > localState.bestDrop.price) patch.bestDrop = { emoji: winner.emoji, name: winner.name, price: winner.price };
 
   try {
     await saveProfile(patch);
     localState.inventory = newInventory;
-    if (patch.bestDrop) localState.bestDrop = patch.bestDrop;
+    localState.pityCount = newPityCount;
+    localState.xp = newXP;
+    localState.pxp = newPXP;
     renderProfile(profileSlot);
     addLiveDrop(winner, localState.nickname);
     checkAchievements(localState);
   } catch (e) { toast('Ошибка сохранения'); }
 
   spinning = false; openBtn.disabled = false;
+}
+
+// МАГАЗИН КОСМЕТИКИ
+function renderShop() {
+  const container = $('#shopGrid');
+  if (!container || !localState) return;
+  container.innerHTML = ICONS.map(icon => {
+    const isOwned = localState.ownedIcons?.includes(icon.id);
+    const isEquipped = localState.avatar === icon.emoji;
+    return `
+      <div class="shop-item" style="background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; text-align:center;">
+        <div style="font-size:32px; margin-bottom:8px;">${icon.emoji}</div>
+        <div style="font-weight:700; font-size:12px;">${icon.name}</div>
+        <div style="color:var(--gold); font-weight:700; font-size:12px; margin:4px 0;">$${icon.price}</div>
+        ${isEquipped 
+          ? `<button disabled style="width:100%; padding:6px; border-radius:6px; background:var(--green); color:#06210f; font-weight:800; border:none;">Надето</button>`
+          : isOwned
+            ? `<button class="equip-btn" data-emoji="${icon.emoji}" style="width:100%; padding:6px; border-radius:6px; background:var(--accent); color:#fff; font-weight:800; border:none; cursor:pointer;">Надеть</button>`
+            : `<button class="buy-btn" data-id="${icon.id}" data-price="${icon.price}" style="width:100%; padding:6px; border-radius:6px; background:var(--accent2); color:#fff; font-weight:800; border:none; cursor:pointer;">Купить</button>`
+        }
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.buy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const price = parseFloat(btn.dataset.price);
+      const id = btn.dataset.id;
+      if (localState.balance >= price) {
+        await changeBalance(-price);
+        await saveProfile({ ownedIcons: [...(localState.ownedIcons || []), id] });
+        localState.balance -= price;
+        localState.ownedIcons = [...(localState.ownedIcons || []), id];
+        balanceEl.textContent = money(localState.balance);
+        toast('Куплено!');
+        renderShop();
+      } else { toast('Недостаточно средств'); }
+    });
+  });
+
+  container.querySelectorAll('.equip-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      await saveProfile({ avatar: btn.dataset.emoji });
+      localState.avatar = btn.dataset.emoji;
+      renderProfile(profileSlot);
+      renderShop();
+      toast('Иконка надета!');
+    });
+  });
+}
+
+// БАТЛ ПАСС
+function renderBattlePass() {
+  const container = $('#battlePassUI');
+  if (!container || !localState) return;
+  
+  const pxp = localState.pxp || 0;
+  const level = Math.min(100, Math.floor(pxp / 1000) + 1);
+  const nextLvlPXP = level >= 100 ? 0 : (level * 1000) - pxp;
+  
+  container.innerHTML = `
+    <div style="text-align:center; padding:20px; background:var(--panel); border-radius:12px; margin-bottom:12px;">
+      <div style="font-size:24px; font-weight:800; color:var(--gold);">Уровень ${level} / 100</div>
+      <div style="color:var(--muted); margin-top:8px;">PXP: ${pxp} ${level < 100 ? `(До след.: ${nextLvlPXP})` : ''}</div>
+      <div style="margin-top:12px; height:8px; background:var(--line); border-radius:4px; overflow:hidden;">
+        <div style="width:${(pxp % 1000) / 10}%; height:100%; background:var(--accent);"></div>
+      </div>
+    </div>
+    <div class="drop-title">Ежедневные квесты</div>
+    <div style="color:var(--muted); font-size:12px; margin-bottom:10px;">Открой 3 кейса, чтобы получить 250 PXP (в разработке)</div>
+    <div class="drop-title">Награды</div>
+    <div style="font-size:12px; color:var(--muted);">10 ур: $100 | 25 ур: Иконка ☠️ | 50 ур: Winter Case</div>
+  `;
 }
 
 // ИНВЕНТАРЬ
@@ -264,7 +343,7 @@ async function sellItem(uid) {
   } catch (e) { toast('Ошибка продажи'); }
 }
 
-// ЕЖЕДНЕВНЫЙ
+// ЕЖЕДНЕВНЫЙ БОНУС
 function updateDaily() {
   if (!localState || !dailyBtn) return;
   const now = Date.now(), day = 86400000;
@@ -301,6 +380,8 @@ document.querySelectorAll('.tab').forEach(tab => {
     if (t === 'upgrader') initUpgrader();
     if (t === 'contract') { resetContract(); renderContract(); }
     if (t === 'craft') { initCraft(); }
+    if (t === 'shop') { renderShop(); }
+    if (t === 'battlepass') { renderBattlePass(); }
     if (t === 'leaderboard') {
       subscribeToLeaderboard((top) => {
         $('#leaderboardList').innerHTML = top.map((u, i) => `<div class="lb-item">${i+1}. ${u.avatar} <b>${u.nickname}</b> — ${money(u.balance)}</div>`).join('');

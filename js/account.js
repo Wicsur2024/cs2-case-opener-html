@@ -7,23 +7,13 @@ import { doc, getDoc, setDoc, updateDoc, onSnapshot, increment }
 export let currentUser = null;
 export let profile = null;
 
-/**
- * Инициализация аккаунта.
- * @param {Function} onProfile - вызывается при обновлении профиля
- * @param {Function} onNoUser - вызывается, если пользователь не авторизован
- */
 export function initAccount(onProfile, onNoUser) {
   onAuthStateChanged(auth, async user => {
-    if (!user) {
-      onNoUser();
-      return;
-    }
-
+    if (!user) { onNoUser(); return; }
     currentUser = user;
     const ref = doc(db, 'users', user.uid);
     let snap = await getDoc(ref);
-
-    // Если документа нет — создаём дефолтный профиль
+    
     if (!snap.exists()) {
       await setDoc(ref, {
         nickname: 'Player_' + user.uid.slice(0, 4),
@@ -35,12 +25,19 @@ export function initAccount(onProfile, onNoUser) {
         inventory: [],
         lastDaily: 0,
         isAdmin: false,
+        achievements: [],
+        pityCount: 0,
+        xp: 0,
+        level: 1,
+        pxp: 0,
+        ownedIcons: ['default'],
+        friends: [],
+        clanId: null,
         createdAt: new Date()
       });
       snap = await getDoc(ref);
     }
-
-    // Подписываемся на изменения профиля в реальном времени
+    
     onSnapshot(ref, s => {
       profile = s.data();
       onProfile(profile);
@@ -48,31 +45,19 @@ export function initAccount(onProfile, onNoUser) {
   });
 }
 
-/**
- * Сохранить изменения в профиле.
- * @param {Object} patch - поля для обновления
- */
 export async function saveProfile(patch) {
   if (!currentUser) return;
   await updateDoc(doc(db, 'users', currentUser.uid), patch);
 }
 
-/**
- * Изменить баланс (и обновить статистику доходов/расходов).
- * @param {number} delta - положительное или отрицательное число
- */
 export async function changeBalance(delta) {
   if (!currentUser) return;
-  await updateDoc(doc(db, 'users', currentUser.uid), {
-    balance: increment(delta),
-    income: delta > 0 ? increment(delta) : increment(0),
-    expense: delta < 0 ? increment(-delta) : increment(0)
-  });
+  const patch = { balance: increment(delta) };
+  if (delta > 0) patch.income = increment(delta);
+  if (delta < 0) patch.expense = increment(-delta);
+  await updateDoc(doc(db, 'users', currentUser.uid), patch);
 }
 
-/**
- * Выйти из аккаунта.
- */
 export async function logout() {
   await signOut(auth);
   window.location.href = 'auth.html';
