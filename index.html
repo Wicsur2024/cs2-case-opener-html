@@ -18,7 +18,6 @@
 
   <div id="profileSlot"></div>
 
-  <!-- Живая лента -->
   <div class="live-feed" id="liveFeed" style="display:none;">
     <div class="live-title">🔴 LIVE DROPS</div>
     <div class="live-items" id="liveItems"></div>
@@ -30,6 +29,8 @@
     <div class="tab" data-tab="upgrader">Апгрейдер</div>
     <div class="tab" data-tab="contract">Контракт</div>
     <div class="tab" data-tab="craft">Крафт</div>
+    <div class="tab" data-tab="shop">Магазин</div>
+    <div class="tab" data-tab="battlepass">Батл-Пасс</div>
     <div class="tab" data-tab="leaderboard">Топы</div>
     <div class="tab" data-tab="achievements">Ачивки</div>
   </div>
@@ -57,15 +58,14 @@
     <div class="drops" id="drops"></div>
   </div>
 
-  <div id="tab-inventory" style="display:none">
-    <div class="inv-grid" id="inventory"></div>
-  </div>
-
+  <div id="tab-inventory" style="display:none"><div class="inv-grid" id="inventory"></div></div>
+  
   <div id="tab-upgrader" style="display:none">
+    <!-- Апгрейдер (оставляем как было) -->
     <div class="upg-wrap">
-      <div class="upg-slot" id="upgFrom"><span style="color:var(--muted);font-size:13px">Выбери предмет ↓</span></div>
+      <div class="upg-slot" id="upgFrom"></div>
       <div class="upg-arrow">⬇️</div>
-      <div class="upg-slot" id="upgTo"><span style="color:var(--muted);font-size:13px">Выбери цель ↓</span></div>
+      <div class="upg-slot" id="upgTo"></div>
       <div class="upg-chance" id="upgChance">Шанс: —</div>
       <div class="upg-controls">
         <div><label>Твой предмет</label><select id="upgFromSel"><option value="">—</option></select></div>
@@ -78,7 +78,7 @@
   </div>
 
   <div id="tab-contract" style="display:none">
-    <div class="contract-info">Выбери <b>10 предметов</b> → получишь <b>1</b> выше по редкости</div>
+    <div class="contract-info">Выбери 10 предметов → получишь 1 выше по редкости</div>
     <div class="contract-grid" id="contractGrid"></div>
     <div class="contract-info">Сумма: <b id="contractSum">$0.00</b></div>
     <div class="contract-result" id="contractResult"></div>
@@ -87,13 +87,20 @@
     <div class="inv-grid" id="contractInv"></div>
   </div>
 
-  <!-- НОВЫЕ ТАБЫ -->
   <div id="tab-craft" style="display:none">
-    <div class="contract-info">Выбери <b>3 предмета</b> одной редкости → получи 1 выше редкости</div>
+    <div class="contract-info">Выбери 3 предмета одной редкости → получи 1 выше</div>
     <div class="contract-grid" id="craftGrid" style="grid-template-columns: repeat(3, 1fr);"></div>
     <button class="btn btn-primary" id="craftBtn" disabled>Скрафтить</button>
-    <div class="drop-title">Твой инвентарь</div>
-    <div class="inv-grid" id="craftInv"></div>
+  </div>
+
+  <div id="tab-shop" style="display:none">
+    <div class="drop-title">Магазин иконок</div>
+    <div class="inv-grid" id="shopGrid"></div>
+  </div>
+
+  <div id="tab-battlepass" style="display:none">
+    <div class="drop-title">Сезон 1 (7 дней)</div>
+    <div id="battlePassUI"></div>
   </div>
 
   <div id="tab-leaderboard" style="display:none">
@@ -102,7 +109,7 @@
   </div>
 
   <div id="tab-achievements" style="display:none">
-    <div class="drop-title">Твои достижения</div>
+    <div class="drop-title">Достижения</div>
     <div class="achievements-list" id="achievementsList"></div>
   </div>
 
